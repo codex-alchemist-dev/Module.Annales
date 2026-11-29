@@ -1,38 +1,154 @@
 # Module.Annales
 
-Program logging contract for .NET 11: structured log records, verbosity tiers, UTC day rotation,
-redaction and retention planning. Extracted from the Bazaar design (doc 81 section 6, doc 85).
+Program logging contract for .NET: structured log records, verbosity tiers, UTC day rotation,
+redaction, retention planning, a live tail buffer and a line reader.
 
-Contracts and pure logic only. No third-party packages. Providers (disk, console, OpenTelemetry,
-live tail) are separate packages and are not in this repository.
+Namespace `Cdax.Annales`. Targets `net10.0` (LTS) and `net11.0` (current stable). AOT-compatible.
+Base class library only: no package dependencies, and no reference to Bazaar, Resibo or Cdax.Core.
+
+Providers (disk writers, console, OpenTelemetry, network tail) are separate packages. This library
+defines the seam they implement, `IProgramLogFileSink`, and nothing more.
 
 ## What is in the box
 
-- `ProgramLogEntry`, `ProgramLogLevel` (Trace to Attention), `ProgramLogActor`, `ProgramLogErrorInfo`: the record contract.
-- `ProgramLogJson`: one UTF-8 JSON line per entry, LF terminated, no reflection.
-- `LogVerbosityPolicy`: global minimum level with per-module overrides.
-- `LogLayout`: file planning (`global/` and `module/<slug>/`, UTC days, `.trace.jsonl` for Trace and content-bearing entries), slug filter, file parsing.
-- `RedactionPipeline`: mandatory digit-run rule (13 to 19 digits) that cannot be removed, plus host rules.
-- `RetentionPolicy` and `RetentionPlanner`: per-class windows with a one-day floor.
-- `ProgramLogPipeline`: verbosity, redaction, planning, then one line per target via `IProgramLogFileSink`.
+| Type | Purpose |
+| --- | --- |
+| `ProgramLogEntry`, `ProgramLogLevel`, `ProgramLogTaint`, `ProgramLogActor`, `ProgramLogErrorInfo` | The record contract. |
+| `ProgramLogJson` | One UTF-8 JSON line per entry, LF terminated, written without reflection. |
+| `ProgramLogReader` | Reads a line back into an entry. Returns `false` for anything that is not a record. |
+| `LogVerbosityPolicy` | Global minimum level with per-module overrides. |
+| `LogLayout` | File planning and parsing: `global/` and `module/<slug>/`, UTC days, `.trace.jsonl` for Trace and content-bearing entries. |
+| `RedactionPipeline`, `IRedactionRule`, `DigitRunRedactionRule` | Mandatory card-number rule plus your own rules. |
+| `RetentionPolicy`, `RetentionPlanner` | Per-class windows, counting today as day one, with a one-day floor. |
+| `ProgramLogPipeline`, `IProgramLogFileSink` | Verbosity, then redaction, then planning, then one line per target. |
+| `ProgramLogTail` | Bounded in-memory ring for live tail, with sequence numbers and a dropped count. |
+
+## Usage
+
+### Write an entry through the pipeline
+
+```csharp
+using Cdax.Annales;
+
+var pipeline = new ProgramLogPipeline(
+    new LogVerbosityPolicy(ProgramLogLevel.Information),
+    new RedactionPipeline(),
+    new MySink());   // your IProgramLogFileSink
+
+await pipeline.WriteAsync(new ProgramLogEntry(
+    DateTimeOffset.UtcNow,
+    ProgramLogLevel.Information,
+    "billing.worker",
+    "Charged {Count} invoices",
+    "Charged 3 invoices, card 4111 1111 1111 1111 masked"));
+// The card number is written as [redacted:number]. The line goes to
+// global/<day>.jsonl and module/billing.worker/<day>.jsonl.
+```
+
+`WriteAsync` returns `false` when the verbosity policy drops the entry.
+
+### Implement a sink
+
+```csharp
+internal sealed class ConsoleSink : IProgramLogFileSink
+{
+    public ValueTask AppendLineAsync(string relativePath, ReadOnlyMemory<byte> line, CancellationToken cancellationToken = default)
+    {
+        Console.Out.Write($"{relativePath}: {Encoding.UTF8.GetString(line.Span)}");
+        return ValueTask.CompletedTask;
+    }
+}
+```
+
+The path is relative to the log root and always uses forward slashes. A file is append-only; rotation means a new file name.
+
+### Verbosity with module overrides
+
+```csharp
+var policy = new LogVerbosityPolicy(ProgramLogLevel.Information, new Dictionary<string, ProgramLogLevel>
+{
+    ["billing.worker"] = ProgramLogLevel.Debug,   // this module logs from Debug up
+});
+bool wanted = policy.IsEnabled(ProgramLogLevel.Debug, "billing.worker");   // true
+bool quiet = policy.IsEnabled(ProgramLogLevel.Debug, "web.frontend");      // false
+```
+
+### Redaction
+
+```csharp
+var redaction = new RedactionPipeline(new[] { new MyTokenRule() });
+// The digit-run rule always runs first. Extra rules run in the order given.
+```
+
+Redaction applies to the message, the properties and the exception text.
+
+### File layout and parsing
+
+```csharp
+var paths = LogLayout.Plan(entry);            // two relative paths: global and module
+var slug = LogLayout.Slug("../etc");          // "etc": unsafe characters removed, leading dots stripped
+
+if (LogLayout.TryParse("module/billing.worker/2026-11-19.trace.jsonl", out var file))
+{
+    Console.WriteLine($"{file!.Day} trace={file.IsTrace}");
+}
+```
+
+### Retention
+
+```csharp
+var policy = new RetentionPolicy(defaultDays: 30, traceDays: 3);
+var due = RetentionPlanner.Plan(existingRelativePaths, DateOnly.FromDateTime(DateTime.UtcNow), policy);
+// due lists the relative paths to delete. Nothing is deleted here; your sink or host does that.
+```
+
+### Live tail
+
+```csharp
+var tail = new ProgramLogTail(capacity: 500);
+tail.Append(entry);                           // returns the sequence number
+
+long cursor = 0;
+foreach (var item in tail.ReadAfter(cursor, maxCount: 100))
+{
+    cursor = item.Sequence;
+    Render(item.Entry);
+}
+
+if (tail.DroppedCount > 0)
+{
+    // Older entries were overwritten before this reader caught up.
+}
+```
+
+### Reading a line back
+
+```csharp
+if (ProgramLogReader.TryReadLine(lineBytes, out var entry))
+{
+    Console.WriteLine(entry!.Message);
+}
+```
+
+Unknown fields are ignored, so a newer writer can add fields without breaking this reader.
+
+## Contract
+
+- The field names written by `ProgramLogJson` are the record contract. Changing one is a major version change.
+- `ts` is UTC with microsecond precision. `contentBearing` and `taint` are always present.
+- Attention is the highest level. This library does not special-case it, so it passes through the verbosity policy like any other level.
 
 ## Build and test
 
 ```
 dotnet format Annales.slnx --verify-no-changes
 dotnet build Annales.slnx -c Release
-dotnet test tests/Cdax.Annales.Tests/Cdax.Annales.Tests.csproj -c Release --no-build
-dotnet run --project samples/Cdax.Annales.Sample/Cdax.Annales.Sample.csproj -c Release --no-build
+dotnet run --project tests/Cdax.Annales.Tests -c Release --no-build -f net11.0
+dotnet run --project samples/Cdax.Annales.Sample -c Release --no-build -f net11.0
 ```
 
-The sample consumer uses only the library's public surface and no Bazaar code.
+Use `-f net10.0` for the LTS leg. Test projects use xUnit v3 on Microsoft Testing Platform, so they run as executables.
 
-## Open points
+## Licence
 
-- The record field names and layout are the contract as written in doc 81 section 6, which is PROPOSED in Bazaar. Changing a field name is a major version change.
-- Attention ranks highest. Doc 81 does not say whether it bypasses verbosity; this library does not special-case it.
-- Principal mapping (Cdax.Core `Principal`) belongs to an adapter package, so this library names no product.
-- Tail fan-out, verbosity leases, and the never-committed guard are not in this first cut.
-- The `IProgramLogFileSink` contract is the only seam a provider needs; provider packages live elsewhere.
-
-Licence: AGPL-3.0-only (see LICENSE).
+AGPL-3.0-only. See [LICENSE](LICENSE).

@@ -10,9 +10,11 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <!-- Every public member carries XML docs; a missing one is a build error (CS1591 with warnings as errors). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Authors>The Bazaar Authors</Authors>
     <Copyright>Copyright (c) 2026 The Bazaar Authors</Copyright>
-    <RepositoryUrl>https://github.com/codex-alchemist-dev/Annales</RepositoryUrl>
+    <RepositoryUrl>https://github.com/codex-alchemist-dev/Module.Annales</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
   </PropertyGroup>

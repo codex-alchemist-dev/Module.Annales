@@ -3,6 +3,9 @@ using System.Globalization;
 namespace Cdax.Annales;
 
 /// <summary>A log file under the log root, parsed from its relative path.</summary>
+/// <param name="RelativePath">The path relative to the log root, with forward slashes.</param>
+/// <param name="Day">The UTC day the file covers.</param>
+/// <param name="IsTrace">True for a trace file (<c>.trace.jsonl</c>), false for a normal file (<c>.jsonl</c>).</param>
 public sealed record LogFileRef(string RelativePath, DateOnly Day, bool IsTrace);
 
 /// <summary>
@@ -18,13 +21,23 @@ public sealed record LogFileRef(string RelativePath, DateOnly Day, bool IsTrace)
 /// </summary>
 public static class LogLayout
 {
+    /// <summary>The suffix of a normal log file.</summary>
     public const string Suffix = ".jsonl";
+
+    /// <summary>The suffix of a trace log file.</summary>
     public const string TraceSuffix = ".trace.jsonl";
+
+    /// <summary>The directory name used when a module id has no safe characters left.</summary>
     public const string Unnamed = "unnamed";
+
+    /// <summary>The longest directory name a slug can produce.</summary>
     public const int MaxSlugLength = 128;
 
     private const string _dayFormat = "yyyy-MM-dd";
 
+    /// <summary>Returns the relative paths an entry is written to.</summary>
+    /// <param name="entry">The entry to plan.</param>
+    /// <returns>The global path and the module path, using the trace suffix when the entry is trace-routed.</returns>
     public static IReadOnlyList<string> Plan(ProgramLogEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
@@ -37,6 +50,8 @@ public static class LogLayout
     /// Turns a module or principal id into a safe directory name: only ASCII letters, digits, '_', '-' and '.'
     /// survive, leading dots are stripped, so the result can never leave the log root.
     /// </summary>
+    /// <param name="id">The id to convert.</param>
+    /// <returns>A directory name of at most <see cref="MaxSlugLength"/> characters, or <see cref="Unnamed"/>.</returns>
     public static string Slug(string id)
     {
         ArgumentNullException.ThrowIfNull(id);
@@ -49,6 +64,10 @@ public static class LogLayout
         return filtered.Length > MaxSlugLength ? filtered[..MaxSlugLength] : filtered;
     }
 
+    /// <summary>Parses a relative log path into a <see cref="LogFileRef"/>.</summary>
+    /// <param name="relativePath">The path relative to the log root.</param>
+    /// <param name="file">The parsed file when the method returns true; otherwise null.</param>
+    /// <returns>True when the path is a well-formed log file path.</returns>
     public static bool TryParse(string relativePath, out LogFileRef? file)
     {
         ArgumentNullException.ThrowIfNull(relativePath);
