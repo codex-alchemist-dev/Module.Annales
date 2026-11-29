@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Sample consumer (doc 85 P-06): uses only the library's public surface, no Bazaar reference. -->
+    <ProjectReference Include="..\..\src\Cdax.Annales\Cdax.Annales.csproj" />
+  </ItemGroup>
+</Project>

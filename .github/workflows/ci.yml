@@ -1,0 +1,26 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Format check
+        run: dotnet format Annales.slnx --verify-no-changes
+      - name: Build
+        run: dotnet build Annales.slnx -c Release
+      - name: Test
+        run: dotnet test tests/Cdax.Annales.Tests/Cdax.Annales.Tests.csproj -c Release --no-build
+      - name: Sample consumer
+        run: dotnet run --project samples/Cdax.Annales.Sample/Cdax.Annales.Sample.csproj -c Release --no-build
