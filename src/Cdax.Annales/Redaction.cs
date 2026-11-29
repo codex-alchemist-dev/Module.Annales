@@ -5,8 +5,12 @@ namespace Cdax.Annales;
 /// <summary>A text rule applied before an entry is written. Rules are pure: no I/O.</summary>
 public interface IRedactionRule
 {
+    /// <summary>A short, stable name for the rule, shown in <see cref="RedactionPipeline.RuleNames"/>.</summary>
     string Name { get; }
 
+    /// <summary>Returns <paramref name="text"/> with the rule's matches replaced.</summary>
+    /// <param name="text">The text to redact.</param>
+    /// <returns>The redacted text.</returns>
     string Apply(string text);
 }
 
@@ -16,10 +20,13 @@ public interface IRedactionRule
 /// </summary>
 public sealed partial class DigitRunRedactionRule : IRedactionRule
 {
+    /// <summary>The text that replaces each matched run.</summary>
     public const string Replacement = "[redacted:number]";
 
+    /// <inheritdoc/>
     public string Name => "digit-run";
 
+    /// <inheritdoc/>
     public string Apply(string text) => DigitRun().Replace(text, Replacement);
 
     [GeneratedRegex(@"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)", RegexOptions.CultureInvariant)]
@@ -34,6 +41,8 @@ public sealed class RedactionPipeline
 {
     private readonly IReadOnlyList<IRedactionRule> _rules;
 
+    /// <summary>Creates a pipeline with the mandatory rule first, followed by <paramref name="additionalRules"/>.</summary>
+    /// <param name="additionalRules">Extra rules applied after the mandatory one, in order. May be null.</param>
     public RedactionPipeline(IEnumerable<IRedactionRule>? additionalRules = null)
     {
         var rules = new List<IRedactionRule> { new DigitRunRedactionRule() };
@@ -45,8 +54,12 @@ public sealed class RedactionPipeline
         _rules = rules;
     }
 
+    /// <summary>The names of the rules in the order they run.</summary>
     public IReadOnlyList<string> RuleNames => _rules.Select(rule => rule.Name).ToList();
 
+    /// <summary>Applies every rule to <paramref name="text"/>, in order.</summary>
+    /// <param name="text">The text to redact.</param>
+    /// <returns>The redacted text.</returns>
     public string Redact(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -59,6 +72,9 @@ public sealed class RedactionPipeline
         return current;
     }
 
+    /// <summary>Returns a copy of <paramref name="entry"/> with its template, message, properties and exception redacted.</summary>
+    /// <param name="entry">The entry to redact.</param>
+    /// <returns>The redacted copy. The timestamp, level, module, actor and ids are not changed.</returns>
     public ProgramLogEntry Redact(ProgramLogEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);

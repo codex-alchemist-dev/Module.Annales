@@ -1,9 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <!-- net10.0 is the LTS floor; net11.0 is the current stable. net12.0 is tested as advisory in CI when its SDK exists. -->
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <IsAotCompatible>true</IsAotCompatible>
     <!-- Portability (doc 85 P-03): base class library only. No package reference, no Bazaar or Cdax.Core project reference. -->
-    <Description>Program log record contract, verbosity tiers, day rotation, redaction and retention planning. Contracts and pure logic; file, console and telemetry sinks are provider packages.</Description>
-    <PackageTags>logging;logs;rotation;redaction;retention</PackageTags>
+    <Description>Cdax.Annales: program log record contract, verbosity tiers, UTC day rotation, redaction, retention planning, a live tail buffer and a line reader. Contracts and pure logic; file, console and telemetry sinks are provider packages.</Description>
+    <PackageTags>logging;logs;rotation;redaction;retention;tail</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 </Project>

@@ -12,6 +12,9 @@ public static class ProgramLogJson
 {
     private const string _timestampFormat = "yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'";
 
+    /// <summary>Serialises an entry to one UTF-8 JSON line ending in LF.</summary>
+    /// <param name="entry">The entry to serialise. Redact it first when it may contain secrets.</param>
+    /// <returns>The line, including its trailing LF.</returns>
     public static ReadOnlyMemory<byte> ToLine(ProgramLogEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
