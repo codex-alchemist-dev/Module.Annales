@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <TargetFrameworks>net11.0</TargetFrameworks>
     <IsPackable>false</IsPackable>
     <!-- Test method names use underscores by convention (CA1707), and test classes are not public API (CS1591), so both are relaxed for this project only. -->
     <NoWarn>$(NoWarn);CA1707;CS1591</NoWarn>
