@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Cdax.Annales;
+using Cdax.Core;
 
 namespace Cdax.Annales.Tests;
 
@@ -67,7 +68,7 @@ public sealed class RedactionAndJsonTests
             "kodo",
             "Disk {Percent}",
             "Disk 91%\nline two \"quoted\"",
-            Actor: new ProgramLogActor("service", "device-1"),
+            Actor: new PrincipalAction(Principal.Service("device-1"), Principal.User("dom")),
             CorrelationId: "c1",
             Properties: new Dictionary<string, string> { ["Percent"] = "91" },
             Taint: ProgramLogTaint.Soft);
@@ -84,6 +85,9 @@ public sealed class RedactionAndJsonTests
         Assert.Equal("Warning", root.GetProperty("level").GetString());
         Assert.Equal("kodo", root.GetProperty("module").GetString());
         Assert.Equal("service", root.GetProperty("actor").GetProperty("kind").GetString());
+        Assert.Equal("device-1", root.GetProperty("actor").GetProperty("id").GetString());
+        Assert.Equal("user", root.GetProperty("onBehalfOf").GetProperty("kind").GetString());
+        Assert.Equal("dom", root.GetProperty("onBehalfOf").GetProperty("id").GetString());
         Assert.Equal("Disk 91%\nline two \"quoted\"", root.GetProperty("message").GetString());
         Assert.Equal("91", root.GetProperty("properties").GetProperty("Percent").GetString());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("exception").ValueKind);

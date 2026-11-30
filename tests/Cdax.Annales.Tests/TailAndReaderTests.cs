@@ -1,5 +1,6 @@
 using System.Text;
 using Cdax.Annales;
+using Cdax.Core;
 
 namespace Cdax.Annales.Tests;
 
@@ -97,7 +98,7 @@ public sealed class TailAndReaderTests
             "sample.worker",
             "Processed {Count} items",
             "Processed 3 items",
-            new ProgramLogActor("user", "u-42"),
+            new PrincipalAction(Principal.User("u-42"), Principal.Service("relay")),
             "corr-1",
             "trace-9",
             new Dictionary<string, string> { ["Count"] = "3", ["note"] = "ok" },
@@ -155,5 +156,32 @@ public sealed class TailAndReaderTests
     {
         Assert.False(ProgramLogReader.TryReadLine(Encoding.UTF8.GetBytes(text), out var parsed));
         Assert.Null(parsed);
+    }
+
+    [Fact]
+    public void Reader_keeps_the_line_but_drops_a_legacy_free_text_actor_kind()
+    {
+        var text = """{"ts":"2026-11-19T08:30:00Z","level":"Information","module":"m","template":"t","message":"x","taint":"unknown","contentBearing":false,"actor":{"kind":"daemon","id":"d1"},"properties":{},"exception":null}""";
+
+        Assert.True(ProgramLogReader.TryReadLine(System.Text.Encoding.UTF8.GetBytes(text), out var parsed));
+        Assert.NotNull(parsed);
+        Assert.Null(parsed.Actor);
+    }
+
+    [Fact]
+    public void Reader_reads_a_line_without_on_behalf_of_as_a_self_acting_principal()
+    {
+        var text = """{"ts":"2026-11-19T08:30:00Z","level":"Information","module":"m","template":"t","message":"x","taint":"unknown","contentBearing":false,"actor":{"kind":"user","id":"u1"},"properties":{},"exception":null}""";
+
+        Assert.True(ProgramLogReader.TryReadLine(System.Text.Encoding.UTF8.GetBytes(text), out var parsed));
+        Assert.Equal(new PrincipalAction(Principal.User("u1")), parsed!.Actor);
+    }
+
+    [Fact]
+    public void Writer_omits_on_behalf_of_when_absent()
+    {
+        var entry = new ProgramLogEntry(DateTimeOffset.UnixEpoch, ProgramLogLevel.Information, "m", "t", "x", new PrincipalAction(Principal.User("u1")));
+
+        Assert.DoesNotContain("onBehalfOf", System.Text.Encoding.UTF8.GetString(ProgramLogJson.ToLine(entry).Span), StringComparison.Ordinal);
     }
 }

@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Globalization;
 using System.Text.Json;
+using Cdax.Core;
 
 namespace Cdax.Annales;
 
@@ -27,14 +28,17 @@ public static class ProgramLogJson
             writer.WriteString("module", entry.ModuleId);
             if (entry.Actor is { } actor)
             {
-                writer.WriteStartObject("actor");
-                writer.WriteString("kind", actor.Kind);
-                writer.WriteString("id", actor.Id);
-                writer.WriteEndObject();
+                WritePrincipal(writer, "actor", actor.Actor);
             }
             else
             {
                 writer.WriteNull("actor");
+            }
+
+            if (entry.Actor?.OnBehalfOf is { } onBehalfOf)
+            {
+                // Additive field: written only when present, so a line without it is byte-identical to the pre-Principal format.
+                WritePrincipal(writer, "onBehalfOf", onBehalfOf);
             }
 
             WriteNullableString(writer, "correlationId", entry.CorrelationId);
@@ -72,6 +76,14 @@ public static class ProgramLogJson
         buffer.GetSpan(1)[0] = (byte)'\n';
         buffer.Advance(1);
         return buffer.WrittenMemory;
+    }
+
+    private static void WritePrincipal(Utf8JsonWriter writer, string name, Principal principal)
+    {
+        writer.WriteStartObject(name);
+        writer.WriteString("kind", principal.Kind.ToString().ToLowerInvariant());
+        writer.WriteString("id", principal.Id);
+        writer.WriteEndObject();
     }
 
     private static void WriteExceptionBody(Utf8JsonWriter writer, ProgramLogErrorInfo exception)

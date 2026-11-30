@@ -3,11 +3,18 @@
     <!-- net10.0 is the LTS floor; net11.0 is the current stable. net12.0 is tested as advisory in CI when its SDK exists. -->
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <IsAotCompatible>true</IsAotCompatible>
-    <!-- Portability (doc 85 P-03): base class library only. No package reference, no Bazaar or Cdax.Core project reference. -->
+    <!-- Portability (doc 85 P-03): base class library and Cdax.Core only. No package reference. -->
     <Description>Cdax.Annales: program log record contract, verbosity tiers, UTC day rotation, redaction, retention planning, a live tail buffer and a line reader. Contracts and pure logic; file, console and telemetry sinks are provider packages.</Description>
     <PackageTags>logging;logs;rotation;redaction;retention;tail</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
+  <!-- One Cdax.Core per build. A host sets CdaxCorePath (see Directory.Build.props); standalone, the nested submodule is used. -->
+  <PropertyGroup>
+    <CdaxCorePath Condition="'$(CdaxCorePath)' == ''">$(MSBuildThisFileDirectory)../../external/Cdax.Core</CdaxCorePath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(CdaxCorePath)/src/Cdax.Core/Cdax.Core.csproj" />
+  </ItemGroup>
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
