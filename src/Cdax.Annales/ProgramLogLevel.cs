@@ -37,7 +37,7 @@ public enum ProgramLogTaint
     /// <summary>The content is known to be internal.</summary>
     None = 1,
 
-    /// <summary>The content contains agent or derived text that came from outside.</summary>
+    /// <summary>The content contains derived or relayed text that came from outside.</summary>
     Soft = 2,
 
     /// <summary>The content came directly from an untrusted external source.</summary>

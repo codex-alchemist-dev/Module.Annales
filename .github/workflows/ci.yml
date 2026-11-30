@@ -23,6 +23,8 @@ jobs:
             tfm: net11.0
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ matrix.sdk }}
@@ -42,6 +44,8 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - name: Set up the .NET 12 preview SDK
         id: setup
         # A missing preview SDK skips the remaining steps instead of failing the job.

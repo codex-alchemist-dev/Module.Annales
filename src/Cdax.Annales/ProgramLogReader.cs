@@ -1,12 +1,15 @@
 using System.Globalization;
 using System.Text.Json;
+using Cdax.Core;
 
 namespace Cdax.Annales;
 
 /// <summary>
 /// Reads one JSON line written by <see cref="ProgramLogJson"/> back into a <see cref="ProgramLogEntry"/>.
 /// Unknown properties are ignored, so a newer writer can add fields without breaking this reader.
-/// A null <c>properties</c> object is read back as an empty dictionary.
+/// A null <c>properties</c> object is read back as an empty dictionary. Compatibility: lines written before actors were
+/// <see cref="Principal"/>s may carry a free-text actor kind (or an id a principal cannot hold); such an actor is read back as
+/// null so the line still parses, and its text stays in the file.
 /// </summary>
 public static class ProgramLogReader
 {
@@ -92,22 +95,44 @@ public static class ProgramLogReader
             ? property.GetString()
             : null;
 
-    private static bool TryActor(JsonElement root, out ProgramLogActor? actor)
+    private static bool TryActor(JsonElement root, out PrincipalAction? actor)
     {
         actor = null;
-        if (!root.TryGetProperty("actor", out var element) || element.ValueKind == JsonValueKind.Null)
-        {
-            return root.TryGetProperty("actor", out _);
-        }
-
-        if (element.ValueKind != JsonValueKind.Object
-            || !TryString(element, "kind", out var kind)
-            || !TryString(element, "id", out var id))
+        if (!root.TryGetProperty("actor", out var element))
         {
             return false;
         }
 
-        actor = new ProgramLogActor(kind, id);
+        if (element.ValueKind == JsonValueKind.Null)
+        {
+            return true;
+        }
+
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        // A malformed actor object is a bad line; a well-formed one the Principal model cannot hold (legacy free-text kind) is dropped.
+        if (!TryString(element, "kind", out var kind) || !TryString(element, "id", out var id))
+        {
+            return false;
+        }
+
+        if (!Principal.TryParse(kind + ":" + id, out var principal))
+        {
+            return true;
+        }
+
+        Principal? onBehalfOf = null;
+        if (root.TryGetProperty("onBehalfOf", out var behalf) && behalf.ValueKind == JsonValueKind.Object
+            && TryString(behalf, "kind", out var behalfKind) && TryString(behalf, "id", out var behalfId)
+            && Principal.TryParse(behalfKind + ":" + behalfId, out var parsedBehalf))
+        {
+            onBehalfOf = parsedBehalf;
+        }
+
+        actor = new PrincipalAction(principal, onBehalfOf);
         return true;
     }
 

@@ -1,3 +1,5 @@
+using Cdax.Core;
+
 namespace Cdax.Annales;
 
 /// <summary>
@@ -9,7 +11,7 @@ namespace Cdax.Annales;
 /// <param name="ModuleId">The module or component that logged the entry. Also selects the per-module verbosity and directory.</param>
 /// <param name="Template">The message template, with named placeholders and no interpolated user text.</param>
 /// <param name="Message">The rendered message.</param>
-/// <param name="Actor">Who the work was for or by, when known.</param>
+/// <param name="Actor">Who performed the work and, optionally, on whose behalf, when known. Written as <c>actor</c> and <c>onBehalfOf</c> objects with the principal's kind and id.</param>
 /// <param name="CorrelationId">An identifier that ties related entries together, such as a request or run id.</param>
 /// <param name="TraceId">An OpenTelemetry trace id, when one exists.</param>
 /// <param name="Properties">Extra named values, written as strings.</param>
@@ -22,7 +24,7 @@ public sealed record ProgramLogEntry(
     string ModuleId,
     string Template,
     string Message,
-    ProgramLogActor? Actor = null,
+    PrincipalAction? Actor = null,
     string? CorrelationId = null,
     string? TraceId = null,
     IReadOnlyDictionary<string, string>? Properties = null,
@@ -33,14 +35,6 @@ public sealed record ProgramLogEntry(
     /// <summary>True when the entry belongs in the short-retention trace file: a Trace entry or a content-bearing one.</summary>
     public bool IsTraceRouted => Level == ProgramLogLevel.Trace || ContentBearing;
 }
-
-/// <summary>
-/// Who the work was for or by. A generic actor pair; a host maps its own principal type onto it
-/// (for example Cdax.Core's Principal) in its adapter, so this contract names no product.
-/// </summary>
-/// <param name="Kind">The kind of actor, such as user, service, agent or system. Free text chosen by the host.</param>
-/// <param name="Id">The actor's identifier within its kind.</param>
-public sealed record ProgramLogActor(string Kind, string Id);
 
 /// <summary>An exception captured with its full chain. Built with <see cref="FromException"/>.</summary>
 /// <param name="Type">The full name of the exception type.</param>

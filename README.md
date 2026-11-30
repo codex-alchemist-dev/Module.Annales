@@ -4,7 +4,7 @@ Program logging contract for .NET: structured log records, verbosity tiers, UTC 
 redaction, retention planning, a live tail buffer and a line reader.
 
 Namespace `Cdax.Annales`. Targets `net10.0` (LTS) and `net11.0` (current stable). AOT-compatible.
-Base class library only: no package dependencies, and no reference to Bazaar, Resibo or Cdax.Core.
+No package dependencies. The only project dependency is `Cdax.Core` (for `Principal` and `PrincipalAction`), vendored as the `external/Cdax.Core` submodule (clone with `--recurse-submodules`); a host that mounts this repo sets `CdaxCorePath` so one Cdax.Core is used. No reference to any host product.
 
 Providers (disk writers, console, OpenTelemetry, network tail) are separate packages. This library
 defines the seam they implement, `IProgramLogFileSink`, and nothing more.
@@ -13,7 +13,7 @@ defines the seam they implement, `IProgramLogFileSink`, and nothing more.
 
 | Type | Purpose |
 | --- | --- |
-| `ProgramLogEntry`, `ProgramLogLevel`, `ProgramLogTaint`, `ProgramLogActor`, `ProgramLogErrorInfo` | The record contract. |
+| `ProgramLogEntry`, `ProgramLogLevel`, `ProgramLogTaint`, `ProgramLogErrorInfo` | The record contract. |
 | `ProgramLogJson` | One UTF-8 JSON line per entry, LF terminated, written without reflection. |
 | `ProgramLogReader` | Reads a line back into an entry. Returns `false` for anything that is not a record. |
 | `LogVerbosityPolicy` | Global minimum level with per-module overrides. |
@@ -135,6 +135,8 @@ Unknown fields are ignored, so a newer writer can add fields without breaking th
 ## Contract
 
 - The field names written by `ProgramLogJson` are the record contract. Changing one is a major version change.
+- `actor` is a `PrincipalAction` (`Cdax.Core`): `{"kind":"user","id":"..."}` with the principal's lowercase kind, plus an `onBehalfOf` object of the same shape that is written only when the actor acted for someone else. Lines without it are byte-identical to the earlier format.
+- Compatibility reader: lines written when the actor kind was free text may carry a kind that is not agent, user, service or system (or an id a principal cannot hold). `ProgramLogReader` still returns the entry, with `Actor` null; the original text stays in the file.
 - `ts` is UTC with microsecond precision. `contentBearing` and `taint` are always present.
 - Attention is the highest level. This library does not special-case it, so it passes through the verbosity policy like any other level.
 
