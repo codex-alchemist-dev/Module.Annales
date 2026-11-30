@@ -3,7 +3,7 @@
 Program logging contract for .NET: structured log records, verbosity tiers, UTC day rotation,
 redaction, retention planning, a live tail buffer and a line reader.
 
-Namespace `Cdax.Annales`. Targets `net10.0` (LTS) and `net11.0` (current stable). AOT-compatible.
+Namespace `Cdax.Annales`. Targets `net11.0` (current stable). AOT-compatible.
 No package dependencies. The only project dependency is `Cdax.Core` (for `Principal` and `PrincipalAction`), vendored as the `external/Cdax.Core` submodule (clone with `--recurse-submodules`); a host that mounts this repo sets `CdaxCorePath` so one Cdax.Core is used. No reference to any host product.
 
 Providers (disk writers, console, OpenTelemetry, network tail) are separate packages. This library
@@ -149,7 +149,7 @@ dotnet run --project tests/Cdax.Annales.Tests -c Release --no-build -f net11.0
 dotnet run --project samples/Cdax.Annales.Sample -c Release --no-build -f net11.0
 ```
 
-Use `-f net10.0` for the LTS leg. Test projects use xUnit v3 on Microsoft Testing Platform, so they run as executables.
+Use `-f net11.0` for the stable leg. Test projects use xUnit v3 on Microsoft Testing Platform, so they run as executables.
 
 ## Licence
 

@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  # Gating matrix: the LTS floor (.NET 10) and the current stable (.NET 11). Each leg runs its own target framework.
+  # Gating matrix: the current stable (.NET 11). The leg runs its own target framework.
   build-test:
     name: build-test (${{ matrix.tfm }})
     runs-on: ubuntu-latest
@@ -17,8 +17,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sdk: '10.0.x'
-            tfm: net10.0
           - sdk: '11.0.x'
             tfm: net11.0
     steps:

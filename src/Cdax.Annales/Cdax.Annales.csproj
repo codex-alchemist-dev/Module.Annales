@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- net10.0 is the LTS floor; net11.0 is the current stable. net12.0 is tested as advisory in CI when its SDK exists. -->
-    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <!-- net11.0 is the current stable. net12.0 is tested as advisory in CI when its SDK exists. -->
+    <TargetFrameworks>net11.0</TargetFrameworks>
     <IsAotCompatible>true</IsAotCompatible>
     <!-- Portability (doc 85 P-03): base class library and Cdax.Core only. No package reference. -->
     <Description>Cdax.Annales: program log record contract, verbosity tiers, UTC day rotation, redaction, retention planning, a live tail buffer and a line reader. Contracts and pure logic; file, console and telemetry sinks are provider packages.</Description>
