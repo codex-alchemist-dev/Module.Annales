@@ -5,6 +5,6 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Same test host version as the Bazaar repo (xUnit v3 everywhere first, CLAUDE.md). The library itself has no package references. -->
-    <PackageVersion Include="xunit.v3.mtp-v2" Version="3.2.2" />
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.3" />
   </ItemGroup>
 </Project>
