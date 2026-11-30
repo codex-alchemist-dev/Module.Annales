@@ -33,7 +33,7 @@ public sealed class LayoutAndVerbosityTests
     [InlineData("../../etc", "etc")]
     [InlineData("..\\evil", "evil")]
     [InlineData("a b/c", "abc")]
-    [InlineData("bazaar.kodo", "bazaar.kodo")]
+    [InlineData("example.kodo", "example.kodo")]
     [InlineData("...", "unnamed")]
     [InlineData("", "unnamed")]
     public void Slug_cannot_leave_the_log_root(string input, string expected)
